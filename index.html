@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prajwal Kunwar — Builder, Founder</title>
+<meta name="description" content="Prajwal Kunwar builds AI academies, computer-vision systems, and mobile products from Birtamode, Nepal.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prajwal Kunwar — Builder, Founder">
+<meta property="og:description" content="A chess world in 3D: one pawn enters the board, fights, and is promoted. Builder, founder, BIM student in Birtamode, Nepal.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080808">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23080808'/><circle cx='8' cy='8' r='3' fill='%23f9d844'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,900;1,9..144,400;1,9..144,900&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --canvas:#080808;
+    --ink:#f4f2ef;
+    --ink-soft:#8d8f94;
+    --accent:#f9d844;
+    --line:rgba(244,242,239,.13);
+    --gutter:clamp(1.25rem,5vw,5rem);
+    --display:"Fraunces",Georgia,"Times New Roman",serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ease:cubic-bezier(.23,1,.32,1);
+    --p:0;              /* scroll progress through the act, set by JS */
+  }
+
+  *,*::before,*::after{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--canvas);
+    color:var(--ink);
+    font-family:var(--mono);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  img{display:block;max-width:100%;}
+
+  :focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:3px;
+    border-radius:2px;
+  }
+
+  /* ---------------------------------------------------------------- canvas -- */
+  #gl{
+    position:fixed; inset:0; z-index:0;
+    width:100%; height:100%;
+    display:block;
+    background:#05070a;      /* also the first paint before the stage boots */
+  }
+  .grain{
+    position:fixed; inset:0; z-index:4; pointer-events:none; opacity:.05;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+  }
+  .vignette{
+    position:fixed; inset:0; z-index:3; pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 45%, transparent 42%, rgba(0,0,0,.72) 100%);
+  }
+
+  /* ------------------------------------------------------------------- bar -- */
+  .bar{
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:clamp(1.1rem,2.4vw,1.9rem) var(--gutter);
+    font-size:.68rem; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .bar b{color:var(--ink); font-weight:400;}
+
+  /* ------------------------------------------------------------------- act -- */
+  .act{ position:relative; height:260vh; --a:0; }
+  .stage{
+    position:sticky; top:0; height:100svh;
+    display:grid;
+    grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);
+    align-items:center;
+    gap:clamp(1rem,4vw,4rem);
+    padding:clamp(5.5rem,12vh,7rem) var(--gutter) clamp(4rem,9vh,6rem);
+  }
+
+  /* ------------------------------------------------------------------ copy -- */
+  .copy{
+    position:relative; z-index:2;
+    align-self:end;
+    padding-bottom:clamp(0rem,2vh,1.5rem);
+    transform:translateY(calc(var(--a) * -7vh));
+    opacity:clamp(0, calc(1 - var(--a) * 1.25), 1);
+    will-change:transform, opacity;
+  }
+  /* the entering chapter arrives from below and stays for reading */
+  .act[data-act="2"] .copy,
+  .act[data-act="3"] .copy,
+  .act[data-act="4"] .copy,
+  .act[data-act="5"] .copy,
+  .act[data-act="6"] .copy{
+    transform:translateY(calc((1 - var(--a)) * 8vh));
+    opacity:clamp(0, calc(var(--a) * 4 - .4), 1);
+  }
+
+  .eyebrow{
+    display:flex; align-items:center; gap:.7rem;
+    margin:0 0 clamp(1.4rem,3vh,2.4rem);
+    font-size:.66rem; letter-spacing:.22em; text-transform:uppercase;
+    color:var(--ink-soft);
+    opacity:clamp(0, calc(1 - var(--a) * 1.6), 1);
+  }
+  .act[data-act="2"] .eyebrow,
+  .act[data-act="3"] .eyebrow,
+  .act[data-act="4"] .eyebrow,
+  .act[data-act="5"] .eyebrow,
+  .act[data-act="6"] .eyebrow{opacity:clamp(0, calc(var(--a) * 3 - .5), 1);}
+  .eyebrow::before{content:""; width:2.1rem; height:1px; background:var(--accent);}
+
+  .name{
+    margin:0;
+    font-family:var(--display);
+    font-weight:900;
+    font-size:clamp(3.6rem,9.6vw,9.2rem);
+    line-height:.84;
+    letter-spacing:-.045em;
+  }
+  .name .line{display:block; overflow:hidden; padding-bottom:.045em;}
+  .name .line > span{
+    display:block;
+    transform:translateY(112%);
+    animation:rise 1s var(--ease) both;
+  }
+  .name .line:nth-child(2) > span{animation-delay:.12s;}
+  .name em{font-style:italic; font-weight:400; color:var(--accent); letter-spacing:-.02em;}
+  @keyframes rise{to{transform:translateY(0);}}
+
+  .sub{
+    margin:clamp(1.3rem,3vh,2rem) 0 0;
+    font-size:clamp(.68rem,.24vw + .6rem,.78rem);
+    letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .sub i{color:var(--ink); font-style:normal;}
+
+  .lead{
+    margin:clamp(1rem,2.4vh,1.6rem) 0 0;
+    max-width:30ch;
+    font-family:var(--display);
+    font-style:italic;
+    font-weight:300;
+    font-size:clamp(1rem,1.5vw,1.3rem);
+    line-height:1.45;
+    color:var(--ink);
+    letter-spacing:.01em;
+  }
+
+  /* chapter copy: a smaller display line than the hero name */
+  .name--act{
+    font-size:clamp(2.2rem,4.6vw,4.4rem);
+    line-height:.98;
+  }
+
+  .rows{
+    display:flex; flex-direction:column;
+    margin-top:clamp(1.2rem,3vh,2rem);
+    max-width:44ch;
+    border-top:1px solid var(--line);
+  }
+  .row{
+    display:flex; justify-content:space-between; gap:1rem; align-items:baseline;
+    padding:.7rem 0; border-bottom:1px solid var(--line);
+  }
+  .row b{
+    font-family:var(--display); font-weight:400;
+    font-size:clamp(.95rem,1.2vw,1.1rem); letter-spacing:.01em;
+  }
+  .row span{
+    color:var(--ink-soft); text-transform:uppercase;
+    font-size:.56rem; letter-spacing:.18em; white-space:nowrap;
+  }
+
+  /* the closing contact */
+  .contact{
+    display:flex; flex-wrap:wrap; gap:.6rem; align-items:center;
+    margin-top:clamp(1.2rem,3vh,2rem);
+  }
+  .contact .cta{
+    display:inline-flex; align-items:center; gap:.5rem;
+    padding:.75rem 1.15rem; border-radius:999px;
+    background:var(--accent); color:#080808;
+    font-size:.62rem; letter-spacing:.16em; text-transform:uppercase; font-weight:700;
+    border:none; cursor:pointer; font-family:var(--mono); text-decoration:none;
+  }
+  .contact .ghost{
+    display:inline-flex; align-items:center; gap:.5rem;
+    padding:.72rem 1rem; border-radius:999px;
+    border:1px solid var(--line); color:var(--ink);
+    font-size:.6rem; letter-spacing:.16em; text-transform:uppercase;
+    background:transparent; text-decoration:none; font-family:var(--mono);
+  }
+  .contact .where{
+    font-size:.6rem; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-soft);
+  }
+
+  /* ----------------------------------------------------------------- pawn -- */
+  /* The PNG pawn is the fallback only: when the 3D stage runs, the board is the art. */
+  .pawn{
+    position:relative; z-index:2;
+    justify-self:center;
+    width:min(50vh,42vw);
+    aspect-ratio:1;
+    display:none;
+    transform:
+      translateY(calc(var(--p) * 9vh))
+      scale(calc(1 + var(--p) * .07));
+    will-change:transform;
+  }
+  body.fallback .pawn{display:block;}
+  .pawn .float{animation:float 12s ease-in-out infinite;}
+  .pawn img{
+    width:100%; height:auto;
+    opacity:0; transform:scale(.94);
+    animation:arrive 1.4s var(--ease) .15s both;
+    filter:drop-shadow(0 40px 70px rgba(0,0,0,.9));
+  }
+  @keyframes arrive{to{opacity:1; transform:scale(1);}}
+  @keyframes float{
+    0%,100%{transform:translateY(0) rotate(-.6deg);}
+    50%{transform:translateY(-13px) rotate(.35deg);}
+  }
+
+  /* ---------------------------------------------------------------- chrome -- */
+  .hud{
+    position:fixed; left:var(--gutter); right:var(--gutter); bottom:clamp(1.1rem,3vh,2rem);
+    z-index:10;
+    display:flex; align-items:center; gap:1rem;
+    font-size:.62rem; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .hud .n{color:var(--accent);}
+  .hud .rule{flex:1; height:1px; background:var(--line);}
+  .hud .fill{
+    width:calc(var(--p) * 100%); height:1px; background:var(--accent);
+    margin-left:-1rem;
+    transition:none;
+  }
+  .hud .dbg{font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap;}
+  .hud .scroll{color:var(--ink); display:inline-flex; align-items:center; gap:.5rem;}
+  .hud .scroll::after{content:"↓"; color:var(--accent);}
+
+  @media (max-width:860px){
+    .stage{
+      grid-template-columns:1fr;
+      align-content:end;
+      gap:clamp(1.2rem,4vh,2rem);
+      padding-top:clamp(4.5rem,13vh,6.5rem);
+    }
+    .pawn{width:min(36vh,58vw); order:-1; align-self:end;}
+    .copy{align-self:auto; padding-bottom:3rem;}
+    .name{font-size:clamp(3rem,15vw,5.2rem);}
+    .name--act{font-size:clamp(1.9rem,8.4vw,3rem);}
+    .hud .scroll{display:none;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .name .line > span{animation:none; transform:none;}
+    .pawn .float{animation:none;}
+    .pawn img{animation:none; opacity:1; transform:none;}
+    .copy{transform:none; opacity:1;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="bar">
+  <span><b>Prajwal Kunwar</b></span>
+  <span>Portfolio — 2026</span>
+</header>
+
+<main>
+  <section class="act" data-act="1">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">01 — The Opening</p>
+        <h1 class="name">
+          <span class="line"><span>Prajwal</span></span>
+          <span class="line"><span><em>Kunwar</em></span></span>
+        </h1>
+        <p class="sub">Builder · Founder · <i>Birtamode, Nepal</i></p>
+        <p class="lead">I learned to think on 64 squares.</p>
+      </div>
+
+      <div class="pawn">
+        <div class="float">
+          <img src="assets/piece-pawn-alpha.png" width="1200" height="1200"
+               alt="A carved marble chess pawn lit from the left" decoding="async">
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="act" data-act="2">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">02 — Enter the Field</p>
+        <h2 class="name name--act">Every action has a <em>reaction.</em></h2>
+        <p class="sub">Python · Java · C</p>
+        <p class="lead">Each language was a response to a problem I saw.</p>
+        <div class="rows">
+          <div class="row"><b>First lines of code</b><span>origin</span></div>
+          <div class="row"><b>Kharaayo Inc</b><span>agency + academy</span></div>
+          <div class="row"><b>Proleap</b><span>6-day sprints</span></div>
+          <div class="row"><b>Kushmanda Therapeutics</b><span>Ayurvedic derma</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="act" data-act="3">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">03 — First Capture</p>
+        <h2 class="name name--act">Knights don't move in straight lines. <em>Neither did I.</em></h2>
+        <p class="sub">Naruto · Ludo · Tic-tac-toe · Memory</p>
+        <p class="lead">Each one was an L-shaped leap.</p>
+        <div class="rows">
+          <div class="row"><b>AI Forge</b><span>learning academy</span></div>
+          <div class="row"><b>FitLevel</b><span>fitness · PRs</span></div>
+          <div class="row"><b>Spellcraft</b><span>canvas game</span></div>
+          <div class="row"><b>Earlier: Naruto, Ludo, Memory</b><span>first leaps</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="act" data-act="4">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">04 — Second Capture</p>
+        <h2 class="name name--act">Every problem has a <em>pattern.</em></h2>
+        <p class="sub">Rules · Patterns · Systems</p>
+        <p class="lead">Association rules found them in transactions. An AI visualizer made them visible.</p>
+        <div class="rows">
+          <div class="row"><b>Kharaayo Inc</b><span>creative + academy</span></div>
+          <div class="row"><b>Kushmanda Therapeutics</b><span>ancient, modern</span></div>
+          <div class="row"><b>Proleap</b><span>Dashers, not tutors</span></div>
+          <div class="row"><b>AI Conference 2025</b><span>Purbanchal Univ.</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+  <section class="act" data-act="5">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">05 — The Queen</p>
+        <h2 class="name name--act">More chess. More code. <em>More buildings.</em></h2>
+        <p class="sub">BIM · Founder · Builder</p>
+        <p class="lead">Student by day, founder by habit, chess player for life.</p>
+        <div class="rows">
+          <div class="row"><b>BIM student</b><span>currently</span></div>
+          <div class="row"><b>Kharaayo Inc</b><span>founder</span></div>
+          <div class="row"><b>Proleap</b><span>builder</span></div>
+          <div class="row"><b>Chess</b><span>the constant</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="act" data-act="6">
+    <div class="stage">
+
+      <div class="copy">
+        <p class="eyebrow">06 — Checkmate</p>
+        <h2 class="name name--act">Checkmate. <em>Let's build something.</em></h2>
+        <p class="lead">Open to internships, collaborations and good problems.</p>
+        <div class="contact" id="contact">
+          <a class="cta" href="mailto:" data-todo="wire real email">Let's build →</a>
+          <span class="ghost">GitHub</span>
+          <span class="ghost">LinkedIn</span>
+          <span class="where">Birtamode, Nepal</span>
+        </div>
+        <p class="sub">Prajwal Kunwar · Portfolio 2026</p>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<div class="hud">
+  <span class="n">e4</span>
+  <span class="rule"><span class="fill" style="display:block"></span></span>
+  <span class="dbg" id="dbg">stage</span>
+  <span class="scroll">Scroll</span>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const canvas = document.getElementById('gl');
+const dbg = document.getElementById('dbg');
+const acts = [...document.querySelectorAll('.act')];
+const hudN = document.querySelector('.hud .n');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ------------------------------------------------------------- fallback -- */
+/* No WebGL (or a dead context): keep the page lit with the CSS wash and the
+   PNG pawn that the original page shipped. Never a black void. */
+function fallback(reason) {
+  document.body.classList.add('fallback');
+  canvas.style.display = 'none';
+  document.body.style.background =
+    'radial-gradient(80rem 60rem at 20% -10%, rgba(249,216,68,.07), transparent 60%), #080808';
+  document.body.style.backgroundAttachment = 'fixed';
+  dbg.textContent = 'fallback';
+  console.warn('3D stage unavailable:', reason);
+}
+
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  if (!renderer.getContext()) throw new Error('no WebGL context');
+} catch (err) {
+  renderer = null;
+  fallback(err.message || 'WebGL init failed');
+}
+
+if (renderer) boot(renderer);
+
+/* ----------------------------------------------------------------- boot -- */
+function boot(renderer) {
+  'use strict';
+
+  const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+
+  renderer.setPixelRatio(DPR());
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.82;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  /* the stage is still in M1: render the shadow map once, not 60 times a second */
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
+  /* ------------------------------------------------------------ scene -- */
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04060a);
+  scene.fog = new THREE.FogExp2(0x0a1622, 0.04);
+
+  const camera = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 120);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.2;
+  pmrem.dispose();
+
+  /* ----------------------------------------------------------- lights -- */
+  /* These are the palette-arc hooks: later milestones lerp these colours.
+     M1 tone: dark stage, one cool key, gold only where the protagonist is. */
+  const hemi = new THREE.HemisphereLight(0x8fb8ff, 0x05060a, 0.28);
+
+  const key = new THREE.DirectionalLight(0xcfd8e6, 1.2);
+  key.position.set(-5, 8, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -8;
+  key.shadow.camera.right = 8;
+  key.shadow.camera.top = 8;
+  key.shadow.camera.bottom = -8;
+  key.shadow.camera.near = 0.5;
+  key.shadow.camera.far = 30;
+  key.shadow.bias = -0.0006;
+
+  const rim = new THREE.DirectionalLight(0xe45fd0, 0.35);
+  rim.position.set(6, 4, -6);
+
+  const gold = new THREE.PointLight(0xffd878, 5.5, 13, 2);
+  gold.position.set(0.6, 2.2, 3.6);
+
+  const cool = new THREE.PointLight(0x4cc9ff, 2.2, 12, 2);
+  cool.position.set(-4.5, 1.6, -3.5);
+
+  scene.add(hemi, key, rim, gold, cool);
+
+  /* ------------------------------------------------------------ board -- */
+  const board = new THREE.Group();
+  scene.add(board);
+
+  function boardTexture() {
+    const S = 2048;
+    const cell = S / 8;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    const slate = '#0a0b0e';
+    const charcoal = '#12151a';
+
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        g.fillStyle = (x + y) % 2 ? slate : charcoal;
+        g.fillRect(x * cell, y * cell, cell, cell);
+        /* stone grain, barely there */
+        for (let i = 0; i < 180; i++) {
+          g.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.014) + ')';
+          g.fillRect(x * cell + Math.random() * cell, y * cell + Math.random() * cell, 1 + Math.random() * 2, 1 + Math.random() * 2);
+        }
+      }
+    }
+
+    /* gold inlay on every square border, only a whisper of it */
+    g.strokeStyle = 'rgba(249,216,68,.12)';
+    g.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) {
+      const p = i * cell;
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke();
+      g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return tex;
+  }
+
+  const boardMat = new THREE.MeshPhysicalMaterial({
+    map: boardTexture(),
+    roughness: 0.48,
+    metalness: 0.22,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.35,
+    envMapIntensity: 0.35
+  });
+
+  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), boardMat);
+  boardMesh.rotation.x = -Math.PI / 2;
+  boardMesh.receiveShadow = true;
+  board.add(boardMesh);
+
+  /* the slab the board sits on: a cinema stage floor, not a UI card */
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(9.0, 0.35, 9.0),
+    new THREE.MeshStandardMaterial({ color: 0x060708, roughness: 0.62, metalness: 0.22 })
+  );
+  slab.position.y = -0.18;
+  slab.receiveShadow = true;
+  board.add(slab);
+
+  /* gold trim around the board edge */
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xf9d844, roughness: 0.3, metalness: 1,
+    emissive: 0x6b5200, emissiveIntensity: 0.18
+  });
+  [
+    [0, -4.06, 8.32, 0.08],
+    [0,  4.06, 8.32, 0.08],
+    [-4.06, 0, 0.08, 8.32],
+    [ 4.06, 0, 0.08, 8.32]
+  ].forEach(([x, z, w, d]) => {
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), goldMat);
+    trim.position.set(x, 0.02, z);
+    board.add(trim);
+  });
+
+  /* the floor beyond the board: the world continues into fog */
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(90, 90),
+    new THREE.MeshStandardMaterial({ color: 0x05060a, roughness: 0.85, metalness: 0.1 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.36;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  /* ----------------------------------------------------------- pieces -- */
+  const marble = new THREE.MeshPhysicalMaterial({
+    color: 0xbdb4a4, roughness: 0.5, metalness: 0,
+    clearcoat: 0.2, clearcoatRoughness: 0.45, envMapIntensity: 0.35
+  });
+  const obsidian = new THREE.MeshPhysicalMaterial({
+    color: 0x060607, roughness: 0.35, metalness: 0.35,
+    clearcoat: 0.45, clearcoatRoughness: 0.3, envMapIntensity: 0.4
+  });
+
+  /* The real SCULTA set (assets/pieces/*.glb), loaded once and cloned.
+     Heights share one millimetre scale, so relative sizes are true. */
+  const PIECE_NAMES = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+  const UNIT = 0.031;                // mm -> world units
+  const pieces = [];                // everything standing on the board
+  const battle = [];                // the war in the distance
+  const MODELS = {};                // the loaded GLB set, by name
+  let hero = null;
+  let heroName = 'pawn';
+  let setReady = false;
+
+  const loader = new GLTFLoader();
+
+  function loadPiece(name) {
+    return new Promise((resolve) => {
+      loader.load('assets/pieces/' + name + '.glb', (gltf) => {
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const size = box.getSize(new THREE.Vector3());
+        resolve({ name, scene: gltf.scene, box, size });
+      }, undefined, (err) => {
+        console.warn(name + '.glb failed to load:', err);
+        resolve(null);
+      });
+    });
+  }
+
+  /* one piece mesh, centred on its square, base resting on the board */
+  function buildPieceMesh(model, material, height) {
+    const mesh = model.scene.clone(true);
+    const s = height / model.size.y;
+    const center = model.box.getCenter(new THREE.Vector3());
+    mesh.scale.setScalar(s);
+    mesh.position.set(-center.x * s, -model.box.min.y * s, -center.z * s);
+    mesh.traverse((o) => {
+      if (o.isMesh) {
+        o.material = material;
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    return mesh;
+  }
+
+  function makePiece(model, material, height, x, z) {
+    const holder = new THREE.Group();
+    holder.add(buildPieceMesh(model, material, height));
+    holder.position.set(x, 0, z);
+    board.add(holder);
+    pieces.push(holder);
+    return holder;
+  }
+
+  /* a square for a fighter to claim, never on top of the hero */
+  function pickSquare(ax, az) {
+    for (let i = 0; i < 14; i++) {
+      const x = Math.floor(Math.random() * 8) - 3.5;
+      const z = Math.floor(Math.random() * 6) - 4.5;
+      if (Math.hypot(x - ax, z - az) < 1.4) continue;
+      return { x, z };
+    }
+    return { x: -3.5, z: -3.5 };
+  }
+
+  Promise.all(PIECE_NAMES.map(loadPiece)).then((models) => {
+    for (const m of models) if (m) MODELS[m.name] = m;
+    const h = (name) => MODELS[name].size.y * UNIT;
+
+    /* the protagonist: the lone pawn, warm ivory, front and centre */
+    if (MODELS.pawn) hero = makePiece(MODELS.pawn, marble, h('pawn') * 1.5, 0.5, 2.4);
+
+    /* the war: the rest of the set across the far half of the board */
+    const cast = [
+      ['knight', obsidian, -2.5, -1.5], ['bishop', marble, -1.5, -2.5],
+      ['rook', obsidian, 2.5, -1.5], ['king', obsidian, 1.5, -3.0],
+      ['queen', marble, -0.5, -3.5], ['knight', marble, 3.0, -3.0],
+      ['pawn', obsidian, 0.5, -0.5], ['pawn', marble, -3.0, 0.5],
+      ['bishop', obsidian, 3.5, 0.0], ['rook', marble, -3.5, -2.5]
+    ];
+    for (const [name, mat, x, z] of cast) {
+      if (!MODELS[name]) continue;
+      const p = makePiece(MODELS[name], mat, h(name), x, z);
+      p.rotation.y = Math.PI;
+      p.userData = {
+        state: 'idle', timer: Math.random() * 4, target: null,
+        speed: 0.35 + Math.random() * 0.3, from: p.position.clone(), k: 0
+      };
+      battle.push(p);
+    }
+
+    setReady = true;
+    stage.loaded = models.filter(Boolean).map((m) => m.name);
+    stage.pieces = pieces.length;
+    renderer.shadowMap.needsUpdate = true;
+    if (reduce) drawOnce();
+  }).catch((err) => {
+    /* never leave a silent empty board: surface it in the HUD */
+    console.error('piece set failed:', err);
+    if (dbg) dbg.textContent = 'piece set failed';
+  });
+
+  /* -------------------------------------------------------- promotion -- */
+  /* Each capture chapter promotes the hero: mesh swap, light burst,
+     ring shockwave and a hard camera cut, one shared sequence. */
+  const PROMOS = [
+    { act: 2, at: 0.42, to: 'knight', size: 1.25 },
+    { act: 3, at: 0.42, to: 'bishop', size: 1.15 },
+    { act: 4, at: 0.42, to: 'queen', size: 1.15 }
+  ];
+  let promoIdx = -1;
+  let promoteStart = -1;
+  let promoteSwapped = false;
+  const cutPos = new THREE.Vector3();
+  const cutLook = new THREE.Vector3();
+  const cutBlend = new THREE.Vector3();
+  const burstLight = new THREE.PointLight(0xffe6a8, 0, 10, 2);
+  scene.add(burstLight);
+
+  const burstRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.7, 64),
+    new THREE.MeshBasicMaterial({
+      color: 0xf9d844, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  burstRing.rotation.x = -Math.PI / 2;
+  burstRing.position.y = 0.02;
+  burstRing.visible = false;
+  scene.add(burstRing);
+
+  function setHeroPiece(name, material, height) {
+    if (!hero || !MODELS[name]) return;
+    while (hero.children.length) hero.remove(hero.children[0]);
+    hero.add(buildPieceMesh(MODELS[name], material, height));
+    heroName = name;
+  }
+
+  /* ------------------------------------------------------------ stage -- */
+  const stage = {
+    loaded: [], pieces: 0, progress: 0, fps: 0,
+    battleStates: () => battle.map((p) => ({
+      state: p.userData.state,
+      x: +p.position.x.toFixed(2),
+      z: +p.position.z.toFixed(2)
+    })),
+    heroZ: () => (hero ? +hero.position.z.toFixed(3) : null),
+    promo: () => ({
+      step: promoIdx,
+      hero: heroName,
+      pt: promoIdx >= 0 ? +Math.min(1, (elapsed - promoteStart) / 2.4).toFixed(2) : 0
+    }),
+    cam: () => ({
+      pos: camera.position.toArray().map((v) => +v.toFixed(2)),
+      look: camLook.toArray().map((v) => +v.toFixed(2))
+    }),
+    palette: () => ({
+      fog: '#' + scene.fog.color.getHexString(),
+      rim: +rim.intensity.toFixed(2),
+      gold: +gold.intensity.toFixed(2)
+    }),
+    screen: () => pieces.map((pc) => {
+      const v = new THREE.Vector3();
+      pc.getWorldPosition(v);
+      v.y += 0.5;
+      const nd = v.clone().project(camera);
+      return {
+        x: Math.round((nd.x * 0.5 + 0.5) * innerWidth),
+        y: Math.round((-nd.y * 0.5 + 0.5) * innerHeight),
+        visible: Math.abs(nd.x) <= 1 && Math.abs(nd.y) <= 1 && nd.z < 1
+      };
+    }),
+    info: () => ({
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      pieces: pieces.length,
+      battle: battle.length,
+      hero: !!hero
+    })
+  };
+  window.__stage = stage;
+
+  /* -------------------------------------------------------- post FX -- */
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.5, 0.9);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  stage._bloom = bloom;
+  stage._renderer = renderer;
+  /* dev hook: honest per-frame cost, independent of rAF throttling */
+  stage.bench = (n = 120) => {
+    const p = progress();
+    setCamera(p);
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) composer.render();
+    return +((performance.now() - t0) / n).toFixed(2);
+  };
+
+  /* ------------------------------------------------------ scroll cam -- */
+  /* one camera key per chapter beat; the intro dolly lands on the first */
+  const camKeys = [
+    { p: 0 / 6, pos: new THREE.Vector3(0.4, 4.6, 10.2), look: new THREE.Vector3(0, 0.7, -0.5) },
+    { p: 1 / 6, pos: new THREE.Vector3(-0.9, 2.3, 7.2), look: new THREE.Vector3(0, 0.6, 0.3) },
+    { p: 2 / 6, pos: new THREE.Vector3(0.6, 1.7, 5.2),  look: new THREE.Vector3(0.2, 0.7, 0.9) },
+    { p: 3 / 6, pos: new THREE.Vector3(1.1, 1.4, 4.2),  look: new THREE.Vector3(0.5, 0.75, 1.4) },
+    { p: 4 / 6, pos: new THREE.Vector3(0.2, 1.3, 4.0),  look: new THREE.Vector3(0.3, 0.7, 1.2) },
+    { p: 5 / 6, pos: new THREE.Vector3(-0.6, 1.6, 4.6), look: new THREE.Vector3(0.2, 0.8, 1.0) },
+    /* the outro pulls back: the board is the world now */
+    { p: 1.0,  pos: new THREE.Vector3(-0.2, 2.8, 7.0), look: new THREE.Vector3(0.2, 0.6, 0.2) }
+  ];
+  /* the intro dolly: from far above the board down into the tableau */
+  const introCam = new THREE.Vector3(0, 8.0, 15.0);
+  const introLook = new THREE.Vector3(0, 0.5, -0.5);
+  const camPos = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+  addEventListener('pointermove', (e) => {
+    mouse.tx = (e.clientX / innerWidth) * 2 - 1;
+    mouse.ty = (e.clientY / innerHeight) * 2 - 1;
+  }, { passive: true });
+
+  function progress() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    return max > 0 ? Math.max(0, Math.min(1, scrollY / max)) : 0;
+  }
+
+  function actProgress(el) {
+    const rect = el.getBoundingClientRect();
+    const total = rect.height - innerHeight;
+    return total > 0 ? Math.max(0, Math.min(1, -rect.top / total)) : 0;
+  }
+
+  function writeActProgress() {
+    for (const el of acts) el.style.setProperty('--a', actProgress(el).toFixed(4));
+  }
+
+  /* ------------------------------------------------------------ frame -- */
+  function setCamera(p, introK = 1) {
+    let i = 0;
+    while (i < camKeys.length - 2 && p > camKeys[i + 1].p) i++;
+    const a = camKeys[i];
+    const b = camKeys[i + 1];
+    const t = Math.max(0, Math.min(1, (p - a.p) / (b.p - a.p)));
+    const k = t * t * (3 - 2 * t);
+    camPos.lerpVectors(a.pos, b.pos, k);
+    camLook.lerpVectors(a.look, b.look, k);
+    if (introK < 1) {
+      camPos.lerpVectors(introCam, camPos, introK);
+      camLook.lerpVectors(introLook, camLook, introK);
+    }
+    camPos.x += mouse.x * 0.12;
+    camPos.y += mouse.y * 0.06;
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+  }
+
+  function drawOnce() {
+    const p = progress();
+    stage.progress = p;
+    document.documentElement.style.setProperty('--p', p.toFixed(4));
+    writeActProgress();
+    if (reduce && setReady) syncReducedStory();
+    setCamera(p);
+    composer.render();
+    dbg.textContent = 'static · ' + Math.round(p * 100) + '%';
+  }
+
+  /* reduced motion: show the story's correct state for each position,
+     with no animation at all (forward and backward) */
+  function syncReducedStory() {
+    let want = -1;
+    for (let i = 0; i < PROMOS.length; i++) {
+      const el = acts[PROMOS[i].act];
+      if (el && actProgress(el) > PROMOS[i].at) want = i;
+    }
+    const target = want >= 0 ? PROMOS[want].to : 'pawn';
+    if (heroName !== target && MODELS[target]) {
+      const size = want >= 0 ? PROMOS[want].size : 1.5;
+      setHeroPiece(target, marble, MODELS[target].size.y * UNIT * size);
+    }
+  }
+
+  const clock = { last: performance.now() };
+  let raf = 0, frames = 0, fpsTime = 0, elapsed = 0;
+  const fogCold = new THREE.Color(0x0a1622);
+  const fogHot = new THREE.Color(0x160a1e);
+  const fogWarm = new THREE.Color(0x181008);
+  const fogNow = new THREE.Color();
+  let lastAct = 0;
+  const introStart = performance.now();
+  const introProgress = () => (reduce ? 1 : Math.min(1, (performance.now() - introStart) / 4500));
+  stage.intro = () => +introProgress().toFixed(2);
+
+  function frame() {
+    raf = requestAnimationFrame(frame);
+
+    const now = performance.now();
+    const dt = Math.min((now - clock.last) / 1000, 0.05);
+    clock.last = now;
+    elapsed += dt;
+
+    const p = progress();
+    stage.progress = p;
+    document.documentElement.style.setProperty('--p', p.toFixed(4));
+    writeActProgress();
+
+    /* the world heats up as you enter, then adapts to the hero's warmth */
+    const heat = Math.max(0, Math.min(1, (p - 0.25) / 0.45));
+    const warm = Math.max(0, Math.min(1, (p - 0.65) / 0.35));
+    rim.intensity = (0.35 + heat * 0.85) * (1 - warm * 0.6);
+    fogNow.copy(fogCold).lerp(fogHot, heat).lerp(fogWarm, warm);
+    scene.fog.color.copy(fogNow);
+
+    const actNow = Math.min(6, 1 + Math.floor(p * 6));
+    if (actNow !== lastAct) {
+      lastAct = actNow;
+      if (hudN) hudN.textContent = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'Qh5'][actNow - 1];
+    }
+
+    mouse.x += (mouse.tx - mouse.x) * 0.05;
+    mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+    /* the opening dolly, then the scroll takes over */
+    const introK = 1 - Math.pow(1 - introProgress(), 3);
+    setCamera(p, introK);
+
+    /* ---- the war has its own agenda ------------------------------- */
+    if (!reduce && setReady) {
+      const warHeat = 1 + p * 1.4;
+      const hx = hero ? hero.position.x : 0;
+      const hz = hero ? hero.position.z : 0;
+
+      for (const piece of battle) {
+        const u = piece.userData;
+
+        if (u.state === 'idle') {
+          u.timer -= dt;
+          if (u.timer <= 0) {
+            const r = Math.random();
+            u.from = piece.position.clone();
+            u.k = 0;
+            if (r < 0.6) { u.target = pickSquare(hx, hz); u.state = 'move'; }
+            else if (r < 0.85) { u.state = 'strike'; }
+            else { u.state = 'capture'; }
+          }
+        } else if (u.state === 'move') {
+          const dx = u.target.x - piece.position.x;
+          const dz = u.target.z - piece.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.04) {
+            u.state = 'idle'; u.timer = (1.2 + Math.random() * 2.5) / warHeat;
+          } else {
+            const stepLen = Math.min(d, u.speed * warHeat * dt);
+            piece.position.x += (dx / d) * stepLen;
+            piece.position.z += (dz / d) * stepLen;
+            const face = Math.atan2(dx, dz) + Math.PI;
+            piece.rotation.y += (face - piece.rotation.y) * Math.min(1, dt * 4);
+          }
+        } else if (u.state === 'strike' || u.state === 'capture') {
+          u.k += dt / 0.5;
+          const k = Math.sin(Math.min(1, u.k) * Math.PI);
+          piece.position.z = u.from.z + k * 0.22;
+          piece.position.y = k * 0.03;
+          if (u.k >= 1) {
+            piece.position.copy(u.from);
+            if (u.state === 'capture') {
+              const victim = battle.find((q) => q !== piece && q.userData.state === 'idle' && q.position.distanceTo(piece.position) < 1.8);
+              if (victim) {
+                victim.userData.state = 'fall';
+                victim.userData.k = 0;
+                victim.userData.from = victim.position.clone();
+              }
+            }
+            u.state = 'idle';
+            u.timer = (2 + Math.random() * 3) / warHeat;
+          }
+        } else if (u.state === 'fall') {
+          u.k += dt / 0.9;
+          const k = Math.min(1, u.k);
+          piece.rotation.x = k * Math.PI * 0.5;
+          piece.position.y = -k * 0.16;
+          if (k >= 1) { u.state = 'down'; u.timer = 2 + Math.random() * 2; }
+        } else if (u.state === 'down') {
+          u.timer -= dt;
+          if (u.timer <= 0) {
+            const sq = pickSquare(hx, hz);
+            piece.position.set(sq.x, -0.16, sq.z);
+            piece.rotation.set(0, 0, 0);
+            u.state = 'rise'; u.k = 0;
+          }
+        } else if (u.state === 'rise') {
+          u.k += dt / 0.6;
+          const k = Math.min(1, u.k);
+          piece.position.y = (1 - k) * -0.16;
+          if (k >= 1) { piece.position.y = 0; u.state = 'idle'; u.timer = (1 + Math.random() * 2.5) / warHeat; }
+        }
+      }
+
+      /* the hero advances into the field as you scroll, watching */
+      if (hero) hero.position.z = 2.4 - p * 2.2;
+    }
+
+    /* ---- captures: each chapter promotes the hero ------------------ */
+    const nextPromo = PROMOS[promoIdx + 1];
+    const prevDone = promoIdx < 0 || (elapsed - promoteStart) >= 2.4;
+    if (nextPromo && setReady && prevDone && acts[nextPromo.act] && actProgress(acts[nextPromo.act]) > nextPromo.at) {
+      promoIdx++;
+      promoteStart = elapsed;
+      promoteSwapped = false;
+      if (hero) {
+        hero.getWorldPosition(cutLook);
+        cutLook.y += 0.85;
+        cutPos.copy(cutLook).add(new THREE.Vector3(2.4, 0.7, 2.8));
+        /* the captured piece falls */
+        let victim = null, best = 2.4;
+        for (const q of battle) {
+          const d = q.position.distanceTo(hero.position);
+          if (q.userData.state === 'idle' && d < best) { best = d; victim = q; }
+        }
+        if (victim) {
+          victim.userData.state = 'fall';
+          victim.userData.k = 0;
+          victim.userData.from = victim.position.clone();
+        }
+      }
+    }
+
+    const pt = promoIdx >= 0 ? Math.min(1, (elapsed - promoteStart) / 2.4) : 0;
+    if (promoIdx >= 0) {
+      const step = PROMOS[promoIdx];
+      if (!promoteSwapped && pt > 0.25 && MODELS[step.to]) {
+        promoteSwapped = true;
+        setHeroPiece(step.to, marble, MODELS[step.to].size.y * UNIT * step.size);
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (hero) {
+        burstRing.position.x = hero.position.x;
+        burstRing.position.z = hero.position.z;
+        burstLight.position.set(hero.position.x, 1.1, hero.position.z);
+      }
+      const rk = Math.min(1, pt / 0.85);
+      burstRing.visible = pt < 0.85;
+      burstRing.scale.setScalar(0.4 + rk * 3.6);
+      burstRing.material.opacity = (1 - rk) * 0.85;
+      burstLight.intensity = Math.max(0, 1 - pt * 1.2) * 30;
+      bloom.strength = 0.28 + Math.max(0, 1 - pt * 1.8) * 0.85;
+
+      /* the cut: a hard close-up, then an ease back to the scroll path */
+      if (pt < 0.55) {
+        camera.position.copy(cutPos);
+        camera.lookAt(cutLook);
+      } else {
+        const bk = (pt - 0.55) / 0.45;
+        const ek = bk * bk * (3 - 2 * bk);
+        camera.position.lerpVectors(cutPos, camPos, ek);
+        cutBlend.lerpVectors(cutLook, camLook, ek);
+        camera.lookAt(cutBlend);
+      }
+    }
+
+    gold.intensity = 5.5 + warm * 3.5 + Math.sin(elapsed * 0.8) * 0.25;
+
+    composer.render();
+
+    frames++;
+    fpsTime += dt;
+    if (fpsTime >= 0.5) {
+      stage.fps = Math.round(frames / fpsTime);
+      frames = 0;
+      fpsTime = 0;
+      dbg.textContent = stage.fps + ' fps · ' + Math.round(p * 100) + '%';
+    }
+  }
+
+  /* ------------------------------------------------------------ resize -- */
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    camera.aspect = w / h;
+    /* narrow screens get a wider lens so the board does not crop the war */
+    camera.fov = camera.aspect < 0.75 ? 50 : camera.aspect < 1.1 ? 40 : 32;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(DPR());
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(DPR());
+    composer.setSize(w, h);
+    if (reduce) drawOnce();
+  }
+  addEventListener('resize', resize, { passive: true });
+
+  /* ------------------------------------------------------------- boot -- */
+  document.documentElement.style.setProperty('--p', '0');
+  resize();
+
+  if (reduce) {
+    /* a static poster per position: no animation, but scrolling still moves
+       the camera and the chapters, so the story stays readable */
+    let pending = false;
+    addEventListener('scroll', () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; drawOnce(); });
+    }, { passive: true });
+    drawOnce();
+  } else {
+    raf = requestAnimationFrame(frame);
+  }
+
+  /* stop burning frames when the tab is hidden */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(raf); raf = 0;
+    } else if (!raf && !reduce) {
+      clock.last = performance.now(); raf = requestAnimationFrame(frame);
+    }
+  });
+}
+</script>
+
+</body>
+</html>

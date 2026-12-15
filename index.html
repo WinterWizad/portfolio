@@ -606,9 +606,9 @@ function boot(renderer) {
   });
 
   /* The real SCULTA set (assets/pieces/*.glb), loaded once and cloned.
-     Heights share one millimetre scale, so relative sizes are true. */
+     Heights share one model scale, so relative sizes are true. */
   const PIECE_NAMES = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
-  const UNIT = 0.031;                // mm -> world units
+  let UNIT = 0.031;                 // model -> world units, set after load
   const pieces = [];                // everything standing on the board
   const battle = [];                // the war in the distance
   const MODELS = {};                // the loaded GLB set, by name
@@ -670,6 +670,8 @@ function boot(renderer) {
 
   Promise.all(PIECE_NAMES.map(loadPiece)).then((models) => {
     for (const m of models) if (m) MODELS[m.name] = m;
+    /* the GLBs are exported in metres; normalise the set so the king is 1 unit */
+    UNIT = 1 / (MODELS.king ? MODELS.king.size.y : 0.055);
     const h = (name) => MODELS[name].size.y * UNIT;
 
     /* the protagonist: the lone pawn, warm ivory, front and centre */
